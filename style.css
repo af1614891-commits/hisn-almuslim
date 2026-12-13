@@ -768,3 +768,44 @@ body {
   color: var(--text-muted);
   line-height: 1.5;
 }
+
+
+.notif-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notif-dropdown-btn {
+  background: var(--bg-page);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 2px 9px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.notif-dropdown-btn:hover,
+.notif-dropdown-btn.open {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.notif-dropdown-chevron {
+  font-size: 0.78rem;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.notif-dropdown-btn.open .notif-dropdown-chevron {
+  transform: rotate(180deg);
+}

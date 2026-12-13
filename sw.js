@@ -1,4 +1,4 @@
-const APP_VERSION = 'v17-20261213-7';
+const APP_VERSION = 'v18-20261213-8';
 const CACHE_NAME = `hisn-almuslim-${APP_VERSION}`;
 const ASSETS = [
   './',

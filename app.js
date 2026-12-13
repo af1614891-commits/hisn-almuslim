@@ -511,6 +511,7 @@
   };
 
   const notifToggle = document.getElementById('notif-enabled-toggle');
+  const notifDropdownBtn = document.getElementById('notif-dropdown-btn');
   const notifStatusText = document.getElementById('notif-status-text');
   const notifSettingsPanel = document.getElementById('notif-settings-panel');
   const fajrReminderTimeEl = document.getElementById('fajr-reminder-time');
@@ -520,6 +521,14 @@
   const refreshPrayerBtn = document.getElementById('refresh-prayer-btn');
 
   let activeTimings = null;
+  let isDropdownOpen = false;
+
+  function setDropdownOpen(open) {
+    isDropdownOpen = Boolean(open);
+    notifSettingsPanel.classList.toggle('hidden', !isDropdownOpen);
+    notifDropdownBtn.classList.toggle('open', isDropdownOpen);
+    notifDropdownBtn.setAttribute('aria-expanded', isDropdownOpen ? 'true' : 'false');
+  }
 
   function parseTimeToMinutes(hhmmStr) {
     if (!hhmmStr || typeof hhmmStr !== 'string') return null;
@@ -717,11 +726,9 @@
     if (isEnabled) {
       notifStatusText.textContent = 'مفعّلة (بعد الفجر والعصر بـ 30 دقيقة)';
       notifStatusText.classList.add('active');
-      notifSettingsPanel.classList.remove('hidden');
     } else {
       notifStatusText.textContent = 'متوقفة';
       notifStatusText.classList.remove('active');
-      notifSettingsPanel.classList.add('hidden');
     }
   }
 
@@ -788,6 +795,10 @@
     }
   }
 
+  notifDropdownBtn.addEventListener('click', () => {
+    setDropdownOpen(!isDropdownOpen);
+  });
+
   const savedCity = localStorage.getItem(NOTIF_CITY_KEY) || 'Beni Suef';
   prayerCitySelect.value = savedCity;
 
@@ -819,6 +830,7 @@
     ('Notification' in window) &&
     Notification.permission === 'granted';
   syncNotificationUI(initialNotifEnabled);
+  setDropdownOpen(false);
   refreshPrayerTimings(false).then(() => {
     checkAndTriggerScheduledReminders();
   });
