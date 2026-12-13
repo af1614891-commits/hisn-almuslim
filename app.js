@@ -439,8 +439,52 @@
   });
 
   if ('serviceWorker' in navigator) {
+    let isReloadingForUpdate = false;
+
+    const triggerUpdateCheck = (reg) => {
+      if (!reg) return;
+      reg.update().catch(() => {});
+      if (reg.waiting) {
+        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+    };
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (isReloadingForUpdate) return;
+      isReloadingForUpdate = true;
+      window.location.reload();
+    });
+
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'SW_UPDATED') {
+        if (!isReloadingForUpdate) {
+          isReloadingForUpdate = true;
+          window.location.reload();
+        }
+      }
+    });
+
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => {
+          triggerUpdateCheck(reg);
+          reg.addEventListener('updatefound', () => {
+            const installingWorker = reg.installing;
+            if (!installingWorker) return;
+            installingWorker.addEventListener('statechange', () => {
+              if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                installingWorker.postMessage({ type: 'SKIP_WAITING' });
+              }
+            });
+          });
+
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+              triggerUpdateCheck(reg);
+            }
+          });
+        })
+        .catch(() => {});
     });
   }
 
