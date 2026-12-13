@@ -1,18 +1,88 @@
 (() => {
-  const STORAGE_KEY = 'hisn_almuslim_progress_v3';
+  const STORAGE_KEY = 'hisn_almuslim_daily_v4';
   const THEME_KEY = 'hisn_almuslim_theme';
   const FONT_KEY = 'hisn_almuslim_font';
   const FONT_HINT_SHOWN_KEY = 'hisn_almuslim_font_hint_shown_v1';
 
   let currentSectionIndex = null;
-  let progressState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  let activeFilter = 'all';
   let fontSize = parseFloat(localStorage.getItem(FONT_KEY) || '1.45');
   let hintTimer = null;
+
+  function getTodayKey(dateObj = new Date()) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  let currentDayKey = getTodayKey();
+
+  function loadDailyStore() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (raw && raw.day === currentDayKey && raw.sections) {
+        return raw.sections;
+      }
+    } catch (_) {}
+    const freshStore = {};
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ day: currentDayKey, sections: freshStore }));
+    return freshStore;
+  }
+
+  let progressState = loadDailyStore();
+
+  function ensureCurrentDay() {
+    const nowDay = getTodayKey();
+    if (nowDay !== currentDayKey) {
+      currentDayKey = nowDay;
+      progressState = {};
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ day: currentDayKey, sections: progressState }));
+      renderDates();
+      renderIndex(searchInput.value);
+      if (currentSectionIndex !== null) {
+        openSection(currentSectionIndex);
+      }
+    }
+  }
+
+  const hijriDateEl = document.getElementById('hijri-date');
+  const gregorianDateEl = document.getElementById('gregorian-date');
+
+  function renderDates() {
+    const now = new Date();
+    try {
+      const gregorianFormatted = new Intl.DateTimeFormat('ar-EG', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).format(now);
+      gregorianDateEl.textContent = gregorianFormatted;
+    } catch (_) {
+      gregorianDateEl.textContent = currentDayKey;
+    }
+
+    try {
+      const hijriFormatted = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).format(now);
+      hijriDateEl.textContent = hijriFormatted;
+    } catch (_) {
+      hijriDateEl.textContent = 'التقويم الهجري';
+    }
+  }
+
+  renderDates();
 
   const indexView = document.getElementById('index-view');
   const sectionView = document.getElementById('section-view');
   const sectionsList = document.getElementById('sections-list');
   const searchInput = document.getElementById('search-input');
+  const dailyOverallStats = document.getElementById('daily-overall-stats');
+  const filterPills = document.querySelectorAll('.filter-pill');
 
   const backBtn = document.getElementById('back-btn');
   const headerTitle = document.getElementById('header-title');
@@ -102,7 +172,7 @@
   });
 
   function saveProgress() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progressState));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ day: currentDayKey, sections: progressState }));
   }
 
   function getRemaining(sectionId, itemIdx, defaultCount) {
@@ -119,18 +189,53 @@
     saveProgress();
   }
 
-  function isSectionCompleted(section) {
-    return section.items.every((item, idx) => getRemaining(section.id, idx, item.count) === 0);
+  function getSectionStats(section) {
+    const total = section.items.length;
+    const done = section.items.filter((item, idx) => getRemaining(section.id, idx, item.count) === 0).length;
+    return { total, done, allDone: total > 0 && done === total, anyDone: done > 0 };
+  }
+
+  function updateOverallDailyStats() {
+    let totalItems = 0;
+    let totalDone = 0;
+    HISN_DATA.forEach((sec) => {
+      const st = getSectionStats(sec);
+      totalItems += st.total;
+      totalDone += st.done;
+    });
+    dailyOverallStats.textContent = `${totalDone} من ${totalItems} ذكر مكتمل اليوم`;
   }
 
   function renderIndex(filterText = '') {
+    ensureCurrentDay();
+    updateOverallDailyStats();
+
     const query = filterText.trim();
-    const filtered = HISN_DATA.map((sec, originalIndex) => ({ sec, originalIndex }))
-      .filter(({ sec }) => !query || sec.title.includes(query));
+    const filtered = HISN_DATA.map((sec, originalIndex) => {
+      const stats = getSectionStats(sec);
+      return { sec, originalIndex, stats };
+    }).filter(({ sec, stats }) => {
+      const matchesQuery = !query || sec.title.includes(query);
+      if (!matchesQuery) return false;
+      if (activeFilter === 'done') return stats.allDone;
+      if (activeFilter === 'pending') return !stats.allDone;
+      return true;
+    });
 
     sectionsList.innerHTML = '';
 
-    filtered.forEach(({ sec, originalIndex }) => {
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-filter-msg';
+      empty.textContent =
+        activeFilter === 'done'
+          ? 'لم يكتمل أي باب بالكامل اليوم بعد.'
+          : 'لا توجد أبواب مطابقة للتصفية الحالية.';
+      sectionsList.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(({ sec, originalIndex, stats }) => {
       const li = document.createElement('li');
       li.className = 'section-item';
 
@@ -138,7 +243,14 @@
       btn.className = 'section-btn';
       btn.type = 'button';
 
-      const completed = isSectionCompleted(sec);
+      let statusBadge = '';
+      if (stats.allDone) {
+        statusBadge = `<span class="done-badge">✓ تم اليوم</span>`;
+      } else if (stats.anyDone) {
+        statusBadge = `<span class="partial-badge">${stats.done}/${stats.total} اليوم</span>`;
+      } else {
+        statusBadge = `<span>${stats.total}</span>`;
+      }
 
       btn.innerHTML = `
         <span class="section-item-right">
@@ -146,7 +258,7 @@
           <span>${sec.title}</span>
         </span>
         <span class="section-meta">
-          ${completed ? '<span class="done-badge">✓ مكتمل</span>' : `<span>${sec.items.length}</span>`}
+          ${statusBadge}
           <span>‹</span>
         </span>
       `;
@@ -156,6 +268,15 @@
       sectionsList.appendChild(li);
     });
   }
+
+  filterPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      filterPills.forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      activeFilter = pill.dataset.filter || 'all';
+      renderIndex(searchInput.value);
+    });
+  });
 
   function showIndex() {
     hideFontHint();
@@ -172,14 +293,14 @@
   }
 
   function updateSectionProgress(section) {
-    const total = section.items.length;
-    const done = section.items.filter((item, idx) => getRemaining(section.id, idx, item.count) === 0).length;
-    sectionProgressText.textContent = `${done} / ${total} مكتمل`;
-    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    const stats = getSectionStats(section);
+    sectionProgressText.textContent = `${stats.done} / ${stats.total} مكتمل اليوم`;
+    const pct = stats.total > 0 ? Math.round((stats.done / stats.total) * 100) : 0;
     progressBar.style.width = `${pct}%`;
   }
 
   function openSection(idx) {
+    ensureCurrentDay();
     currentSectionIndex = idx;
     const section = HISN_DATA[idx];
 
@@ -189,7 +310,7 @@
     progressContainer.classList.remove('hidden');
 
     headerTitle.textContent = section.title;
-    headerSubtitle.textContent = `${idx + 1} من ${HISN_DATA.length}`;
+    headerSubtitle.textContent = `${idx + 1} من ${HISN_DATA.length} • ورد اليوم`;
 
     prevSectionBtn.disabled = idx === 0;
     nextSectionBtn.disabled = idx === HISN_DATA.length - 1;
@@ -201,6 +322,14 @@
 
       const card = document.createElement('article');
       card.className = `dhikr-card ${remaining === 0 ? 'completed' : ''}`;
+
+      const statusRow = document.createElement('div');
+      statusRow.className = 'dhikr-status-row';
+      const todayTag = document.createElement('span');
+      todayTag.className = `dhikr-today-tag ${remaining === 0 ? 'done' : 'pending'}`;
+      todayTag.textContent = remaining === 0 ? '✓ مقروء اليوم' : 'لم يُستكمل اليوم';
+      statusRow.appendChild(todayTag);
+      card.appendChild(statusRow);
 
       const textEl = document.createElement('div');
       textEl.className = 'dhikr-text';
@@ -224,9 +353,13 @@
       function refreshCardUI() {
         if (remaining === 0) {
           card.classList.add('completed');
-          countBtn.innerHTML = `<span>✓ تم الذكر</span><span class="count-pill">0 / ${item.count}</span>`;
+          todayTag.className = 'dhikr-today-tag done';
+          todayTag.textContent = '✓ مقروء اليوم';
+          countBtn.innerHTML = `<span>✓ تم الذكر اليوم</span><span class="count-pill">0 / ${item.count}</span>`;
         } else {
           card.classList.remove('completed');
+          todayTag.className = 'dhikr-today-tag pending';
+          todayTag.textContent = 'لم يُستكمل اليوم';
           countBtn.innerHTML = `<span>اضغط للتكرار</span><span class="count-pill">${remaining} / ${item.count}</span>`;
         }
         updateSectionProgress(section);
@@ -235,6 +368,7 @@
       refreshCardUI();
 
       countBtn.addEventListener('click', () => {
+        ensureCurrentDay();
         if (remaining > 0) {
           remaining -= 1;
           setRemaining(section.id, itemIdx, remaining);
@@ -252,6 +386,7 @@
       miniReset.textContent = '↻';
       miniReset.addEventListener('click', (e) => {
         e.stopPropagation();
+        ensureCurrentDay();
         remaining = item.count;
         setRemaining(section.id, itemIdx, remaining);
         refreshCardUI();
@@ -285,6 +420,7 @@
 
   resetSectionBtn.addEventListener('click', () => {
     if (currentSectionIndex === null) return;
+    ensureCurrentDay();
     const section = HISN_DATA[currentSectionIndex];
     delete progressState[section.id];
     saveProgress();
@@ -293,6 +429,13 @@
 
   searchInput.addEventListener('input', (e) => {
     renderIndex(e.target.value);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      ensureCurrentDay();
+      renderDates();
+    }
   });
 
   if ('serviceWorker' in navigator) {

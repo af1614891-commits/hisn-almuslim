@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hisn-almuslim-v5';
+const CACHE_NAME = 'hisn-almuslim-v6';
 const ASSETS = [
   './',
   './index.html',
