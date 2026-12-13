@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = 'hisn_almuslim_daily_v7';
+  const STORAGE_KEY = 'hisn_almuslim_daily_v9';
   const THEME_KEY = 'hisn_almuslim_theme';
   const FONT_KEY = 'hisn_almuslim_font';
   const FONT_HINT_SHOWN_KEY = 'hisn_almuslim_font_hint_shown_v1';
