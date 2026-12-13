@@ -1,110 +1,524 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <meta name="theme-color" content="#0b1120" id="meta-theme-color" />
-  <meta name="description" content="حصن المسلم - من أذكار الكتاب والسنة" />
-  <title>حصن المسلم</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#12070b" />
+  <title>أذكار المسلم — تطبيق PWA</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="icon-192.png" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <style>
+    :root {
+      --bg: #0d070a;
+      --surface: #180c12;
+      --surface-2: #24111a;
+      --text: #f8f1f4;
+      --muted: #b79ca8;
+      --accent: #b91c46;
+      --accent-soft: rgba(185, 28, 70, 0.18);
+      --border: rgba(255, 255, 255, 0.09);
+      --done: #15803d;
+    }
+
+    body.light {
+      --bg: #faf6f7;
+      --surface: #ffffff;
+      --surface-2: #f3eaee;
+      --text: #1c1015;
+      --muted: #6b535d;
+      --accent: #9f1239;
+      --accent-soft: rgba(159, 18, 57, 0.1);
+      --border: rgba(28, 16, 21, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.85;
+      padding-bottom: 48px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+
+    .header-inner {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    #installBtn {
+      display: none;
+    }
+
+    main {
+      max-width: 860px;
+      margin: 18px auto 0;
+      padding: 0 16px;
+    }
+
+    .categories {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+    }
+
+    .categories::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-btn {
+      white-space: nowrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+    }
+
+    .cat-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .dhikr-list {
+      margin-top: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      transition: border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .card.completed {
+      border-color: rgba(21, 128, 61, 0.55);
+      opacity: 0.78;
+    }
+
+    .dhikr-text {
+      font-size: 1.18rem;
+      font-weight: 700;
+      margin: 0 0 10px;
+    }
+
+    .dhikr-note {
+      font-size: 0.86rem;
+      color: var(--muted);
+      background: var(--accent-soft);
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .counter-btn {
+      flex: 1;
+      min-width: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .card.completed .counter-btn {
+      background: var(--done);
+    }
+
+    .reset-single {
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .install-tip {
+      margin-top: 22px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
 </head>
-<body class="dark-mode">
-  <header class="app-header">
-    <div class="dates-bar" aria-label="التاريخ الهجري والميلادي">
-      <div class="date-cell hijri-cell">
-        <span class="date-label">هجري</span>
-        <span id="hijri-date" class="date-value">--</span>
-      </div>
-      <span class="date-divider">|</span>
-      <div class="date-cell gregorian-cell">
-        <span class="date-label">ميلادي</span>
-        <span id="gregorian-date" class="date-value">--</span>
-      </div>
-    </div>
-
+<body>
+  <header>
     <div class="header-inner">
-      <button id="back-btn" class="icon-btn hidden" aria-label="العودة" title="العودة">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
-        <span>رجوع</span>
-      </button>
-
-      <div class="header-title-wrap">
-        <h1 id="header-title">حصن المسلم</h1>
-        <p id="header-subtitle">من أذكار الكتاب والسنة</p>
+      <div class="brand">
+        <div>
+          <h1>أذكار المسلم</h1>
+          <span>عداد تفاعلي + تثبيت كتطبيق (PWA)</span>
+        </div>
       </div>
-
-      <div class="header-actions">
-        <button id="theme-toggle" class="icon-btn" aria-label="تبديل المظهر" title="تبديل المظهر">
-          <span id="theme-icon">☀️</span>
-        </button>
+      <div class="actions">
+        <button id="installBtn" class="btn-primary">تثبيت التطبيق</button>
+        <button id="resetAllBtn">تصفير الكل</button>
+        <button id="themeBtn">الوضع النهاري</button>
       </div>
-    </div>
-    <div id="progress-container" class="progress-container hidden">
-      <div id="progress-bar" class="progress-bar"></div>
     </div>
   </header>
 
-  <main class="container">
-    <section id="index-view" class="view active">
-      <div id="daily-summary-card" class="daily-summary-card">
-        <div class="daily-summary-top">
-          <span class="daily-summary-title">ورد اليوم</span>
-          <span id="daily-overall-stats" class="daily-overall-stats">0 من 0 ذكر مكتمل اليوم</span>
-        </div>
-        <div class="daily-filter-pills">
-          <button type="button" class="filter-pill active" data-filter="all">الكل</button>
-          <button type="button" class="filter-pill" data-filter="pending">المتبقي اليوم</button>
-          <button type="button" class="filter-pill" data-filter="done">المكتمل اليوم</button>
-        </div>
-      </div>
-
-      <div class="search-box">
-        <input type="search" id="search-input" placeholder="ابحث عن ذكر أو باب..." autocomplete="off" />
-      </div>
-
-      <div class="index-card">
-        <ul id="sections-list" class="sections-list"></ul>
-      </div>
-    </section>
-
-    <section id="section-view" class="view hidden">
-      <div class="section-toolbar">
-        <span id="section-progress-text" class="progress-label">0 / 0 مكتمل اليوم</span>
-
-        <div id="font-controls-wrap" class="font-controls-wrap">
-          <button id="font-dec-btn" class="icon-btn small" aria-label="تصغير الخط" title="تصغير الخط">أ-</button>
-          <button id="font-inc-btn" class="icon-btn small" aria-label="تكبير الخط" title="تكبير الخط">أ+</button>
-
-          <div id="font-hint-tooltip" class="font-hint-tooltip hidden" role="status" aria-live="polite">
-            <span class="tooltip-arrow">▲</span>
-            <span>تقدر تكبّر أو تصغّر حجم الخط من هنا</span>
-          </div>
-        </div>
-
-        <button id="reset-section-btn" class="reset-btn" title="إعادة ضبط عدادات اليوم لهذا الباب">
-          ↻ تصفير اليوم
-        </button>
-      </div>
-
-      <div id="dhikr-cards" class="dhikr-cards"></div>
-
-      <div class="section-nav-footer">
-        <button id="prev-section-btn" class="nav-sec-btn">السابق</button>
-        <button id="home-footer-btn" class="nav-sec-btn primary">الأبواب</button>
-        <button id="next-section-btn" class="nav-sec-btn">التالي</button>
-      </div>
-    </section>
+  <main>
+    <nav class="categories" id="categoriesBar" aria-label="أقسام الأذكار"></nav>
+    <section class="dhikr-list" id="dhikrList"></section>
+    <div class="install-tip">
+      <strong>لتثبيته كأبلكيشن:</strong> افتح الصفحة عبر متصفح Chrome أو Safari ثم اختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong> أو استخدم زر <strong>«تثبيت التطبيق»</strong> إن ظهر.
+    </div>
   </main>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script>
+    const ADHKAR_DATA = [
+      {
+        id: "morning",
+        name: "أذكار الصباح",
+        items: [
+          {
+            text: "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.",
+            count: 1,
+            note: "يقال مرة واحدة في الصباح."
+          },
+          {
+            text: "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ.",
+            count: 1,
+            note: "من أذكار الصباح اليومية."
+          },
+          {
+            text: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ.",
+            count: 100,
+            note: "من قالها مائة مرة حين يصبح وحين يمسي."
+          }
+        ]
+      },
+      {
+        id: "evening",
+        name: "أذكار المساء",
+        items: [
+          {
+            text: "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.",
+            count: 1,
+            note: "يقال مرة واحدة في المساء."
+          },
+          {
+            text: "اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ وَإِلَيْكَ الْمَصِيرُ.",
+            count: 1,
+            note: "من أذكار المساء اليومية."
+          },
+          {
+            text: "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ.",
+            count: 3,
+            note: "ثلاث مرات إذا أمسى."
+          }
+        ]
+      },
+      {
+        id: "wakeup",
+        name: "الاستيقاظ من النوم",
+        items: [
+          {
+            text: "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ.",
+            count: 1,
+            note: "يقال عند الاستيقاظ من النوم."
+          }
+        ]
+      },
+      {
+        id: "sleep",
+        name: "أذكار النوم",
+        items: [
+          {
+            text: "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا.",
+            count: 1,
+            note: "يقال عند النوم."
+          },
+          {
+            text: "سُبْحَانَ اللَّهِ (33) ، وَالْحَمْدُ لِلَّهِ (33) ، وَاللَّهُ أَكْبَرُ (34).",
+            count: 1,
+            note: "تسبيح فاطمة رضي الله عنها عند النوم."
+          }
+        ]
+      },
+      {
+        id: "home",
+        name: "دخول وخروج المنزل",
+        items: [
+          {
+            text: "بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا.",
+            count: 1,
+            note: "يقال عند دخول البيت."
+          },
+          {
+            text: "بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ.",
+            count: 1,
+            note: "يقال عند الخروج من المنزل."
+          }
+        ]
+      },
+      {
+        id: "mosque",
+        name: "دخول وخروج المسجد",
+        items: [
+          {
+            text: "اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ.",
+            count: 1,
+            note: "يقال عند دخول المسجد."
+          },
+          {
+            text: "اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِكَ.",
+            count: 1,
+            note: "يقال عند الخروج من المسجد."
+          }
+        ]
+      },
+      {
+        id: "after_prayer",
+        name: "الأذكار بعد الصلاة",
+        items: [
+          {
+            text: "أَسْتَغْفِرُ اللَّهَ (ثلاثاً)، اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ.",
+            count: 1,
+            note: "يقال عقب السلام من الصلاة."
+          },
+          {
+            text: "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.",
+            count: 1,
+            note: "عقب كل صلاة مكتوبة."
+          }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = "adhkar_pwa_state_v1";
+    let state = loadState();
+    let activeCategory = ADHKAR_DATA[0].id;
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        return {
+          remaining: saved.remaining || {},
+          lightTheme: Boolean(saved.lightTheme)
+        };
+      } catch {
+        return { remaining: {}, lightTheme: false };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getRemaining(catId, idx, defaultCount) {
+      const key = `${catId}_${idx}`;
+      if (typeof state.remaining[key] === "number") return state.remaining[key];
+      return defaultCount;
+    }
+
+    function setRemaining(catId, idx, val) {
+      state.remaining[`${catId}_${idx}`] = val;
+      saveState();
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle("light", state.lightTheme);
+      document.getElementById("themeBtn").textContent = state.lightTheme ? "الوضع الليلي" : "الوضع النهاري";
+    }
+
+    function renderCategories() {
+      const bar = document.getElementById("categoriesBar");
+      bar.innerHTML = "";
+      ADHKAR_DATA.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.className = `cat-btn ${cat.id === activeCategory ? "active" : ""}`;
+        btn.textContent = cat.name;
+        btn.onclick = () => {
+          activeCategory = cat.id;
+          renderCategories();
+          renderDhikr();
+        };
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderDhikr() {
+      const list = document.getElementById("dhikrList");
+      const category = ADHKAR_DATA.find((c) => c.id === activeCategory) || ADHKAR_DATA[0];
+      list.innerHTML = "";
+
+      category.items.forEach((item, idx) => {
+        const rem = getRemaining(category.id, idx, item.count);
+        const done = rem === 0;
+
+        const card = document.createElement("article");
+        card.className = `card ${done ? "completed" : ""}`;
+
+        const p = document.createElement("p");
+        p.className = "dhikr-text";
+        p.textContent = item.text;
+
+        const note = document.createElement("div");
+        note.className = "dhikr-note";
+        note.textContent = `${item.note} — العدد المطلوب: ${item.count}`;
+
+        const footer = document.createElement("div");
+        footer.className = "card-footer";
+
+        const counterBtn = document.createElement("button");
+        counterBtn.className = "counter-btn";
+        counterBtn.innerHTML = done
+          ? `<span>تم الإتمام</span><span>✓</span>`
+          : `<span>تسبيح</span><span>المتبقي: ${rem}</span>`;
+
+        counterBtn.onclick = () => {
+          if (rem > 0) {
+            const nextVal = rem - 1;
+            setRemaining(category.id, idx, nextVal);
+            if (navigator.vibrate) navigator.vibrate(nextVal === 0 ? [35, 25, 35] : 15);
+            renderDhikr();
+          }
+        };
+
+        const resetBtn = document.createElement("button");
+        resetBtn.className = "reset-single";
+        resetBtn.textContent = "إعادة";
+        resetBtn.onclick = () => {
+          setRemaining(category.id, idx, item.count);
+          renderDhikr();
+        };
+
+        footer.appendChild(counterBtn);
+        footer.appendChild(resetBtn);
+        card.appendChild(p);
+        card.appendChild(note);
+        card.appendChild(footer);
+        list.appendChild(card);
+      });
+    }
+
+    document.getElementById("themeBtn").onclick = () => {
+      state.lightTheme = !state.lightTheme;
+      saveState();
+      applyTheme();
+    };
+
+    document.getElementById("resetAllBtn").onclick = () => {
+      state.remaining = {};
+      saveState();
+      renderDhikr();
+    };
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById("installBtn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = "inline-block";
+    });
+
+    installBtn.onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = "none";
+    };
+
+    applyTheme();
+    renderCategories();
+    renderDhikr();
+  </script>
 </body>
 </html>

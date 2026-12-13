@@ -1,107 +1,28 @@
-const APP_VERSION = 'v16-20261213-6';
-const CACHE_NAME = `hisn-almuslim-${APP_VERSION}`;
+const CACHE_NAME = "adhkar-pwa-v2";
 const ASSETS = [
-  './',
-  './index.html',
-  './style.css',
-  './data.js',
-  './app.js',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  "./",
+  "./manifest.json",
+  "./icon.svg"
 ];
 
-self.addEventListener('install', (event) => {
+self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
   self.skipWaiting();
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key.startsWith('hisn-almuslim-') && key !== CACHE_NAME)
-            .map((key) => caches.delete(key))
-        )
-      )
-      .then(() => self.clients.claim())
-      .then(() =>
-        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-          clients.forEach((client) => {
-            client.postMessage({ type: 'SW_UPDATED', version: APP_VERSION });
-          });
-        })
-      )
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
   );
+  self.clients.claim();
 });
 
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
-
-  const isCoreAsset =
-    url.pathname.endsWith('/') ||
-    url.pathname.endsWith('/index.html') ||
-    url.pathname.endsWith('/style.css') ||
-    url.pathname.endsWith('/data.js') ||
-    url.pathname.endsWith('/app.js') ||
-    url.pathname.endsWith('/manifest.json') ||
-    url.pathname.endsWith('/sw.js');
-
-  if (isCoreAsset) {
-    const bustUrl = new URL(event.request.url);
-    bustUrl.searchParams.set('v', APP_VERSION);
-    bustUrl.searchParams.set('t', String(Date.now()));
-
-    event.respondWith(
-      fetch(bustUrl.toString(), {
-        cache: 'no-store',
-        headers: {
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache'
-        }
-      })
-        .then((networkRes) => {
-          if (networkRes && networkRes.ok) {
-            const cloned = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, cloned);
-            });
-          }
-          return networkRes;
-        })
-        .catch(() =>
-          caches.match(event.request).then((cached) => cached || caches.match('./index.html'))
-        )
-    );
-    return;
-  }
-
+self.addEventListener("fetch", (event) => {
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request, { cache: 'reload' })
-        .then((networkRes) => {
-          if (networkRes && networkRes.ok) {
-            const cloned = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
-          }
-          return networkRes;
-        })
-        .catch(() => cached);
-
-      return cached || fetchPromise;
-    })
+    caches.match(event.request).then((cached) => cached || fetch(event.request))
   );
 });
