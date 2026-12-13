@@ -442,6 +442,7 @@
     let isReloadingForUpdate = false;
 
     const triggerUpdateCheck = (reg) => {
+      fetch(`./sw.js?_=${Date.now()}`, { cache: 'no-store' }).catch(() => {});
       if (!reg) return;
       reg.update().catch(() => {});
       if (reg.waiting) {

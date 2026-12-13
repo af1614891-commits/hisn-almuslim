@@ -1,4 +1,4 @@
-const APP_VERSION = 'v13-20261213-3';
+const APP_VERSION = 'v15-20261213-5';
 const CACHE_NAME = `hisn-almuslim-${APP_VERSION}`;
 const ASSETS = [
   './',
@@ -51,22 +51,34 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first with cache-busting query for core app files so PWA always fetches latest deploy
   const isCoreAsset =
     url.pathname.endsWith('/') ||
     url.pathname.endsWith('/index.html') ||
     url.pathname.endsWith('/style.css') ||
     url.pathname.endsWith('/data.js') ||
     url.pathname.endsWith('/app.js') ||
-    url.pathname.endsWith('/manifest.json');
+    url.pathname.endsWith('/manifest.json') ||
+    url.pathname.endsWith('/sw.js');
 
   if (isCoreAsset) {
+    const bustUrl = new URL(event.request.url);
+    bustUrl.searchParams.set('v', APP_VERSION);
+    bustUrl.searchParams.set('t', String(Date.now()));
+
     event.respondWith(
-      fetch(event.request, { cache: 'no-store' })
+      fetch(bustUrl.toString(), {
+        cache: 'no-store',
+        headers: {
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache'
+        }
+      })
         .then((networkRes) => {
           if (networkRes && networkRes.ok) {
             const cloned = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, cloned);
+            });
           }
           return networkRes;
         })
@@ -77,10 +89,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for static icons/images with background refresh
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request, { cache: 'no-store' })
+      const fetchPromise = fetch(event.request, { cache: 'reload' })
         .then((networkRes) => {
           if (networkRes && networkRes.ok) {
             const cloned = networkRes.clone();
