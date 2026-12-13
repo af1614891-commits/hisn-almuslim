@@ -105,16 +105,21 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: transform 0.15s ease, background-color 0.2s ease;
+  transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .icon-btn.small {
-  padding: 6px 9px;
+  padding: 5px 9px;
   font-size: 0.85rem;
 }
 
 .icon-btn:active {
   transform: scale(0.95);
+}
+
+.icon-btn.highlight-pulse {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .hidden {
@@ -140,7 +145,6 @@ body {
   padding: 16px 14px 48px;
 }
 
-/* Search Box */
 .search-box {
   margin-bottom: 14px;
 }
@@ -161,7 +165,6 @@ body {
   border-color: var(--accent);
 }
 
-/* Index Card */
 .index-card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -243,20 +246,66 @@ body {
   font-weight: 700;
 }
 
-/* Section View */
 .section-toolbar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 14px;
-  padding: 10px 14px;
+  padding: 10px 12px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 12px;
 }
 
+.font-controls-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.font-hint-tooltip {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  background: var(--accent);
+  color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+  animation: fadeTooltipIn 0.25s ease;
+}
+
+.tooltip-arrow {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--accent);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+@keyframes fadeTooltipIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
 .progress-label {
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -266,9 +315,9 @@ body {
   color: var(--text-main);
   border: 1px solid var(--accent-border);
   border-radius: 8px;
-  padding: 6px 12px;
+  padding: 6px 10px;
   font-family: 'Cairo', sans-serif;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
 }

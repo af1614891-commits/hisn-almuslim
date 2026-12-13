@@ -30,8 +30,6 @@
       </div>
 
       <div class="header-actions">
-        <button id="font-dec-btn" class="icon-btn small" aria-label="تصغير الخط" title="تصغير الخط">أ-</button>
-        <button id="font-inc-btn" class="icon-btn small" aria-label="تكبير الخط" title="تكبير الخط">أ+</button>
         <button id="theme-toggle" class="icon-btn" aria-label="تبديل المظهر" title="تبديل المظهر">
           <span id="theme-icon">☀️</span>
         </button>
@@ -43,7 +41,6 @@
   </header>
 
   <main class="container">
-    <!-- الصفحة الرئيسية: قائمة الأقسام مباشرة -->
     <section id="index-view" class="view active">
       <div class="search-box">
         <input type="search" id="search-input" placeholder="ابحث عن ذكر أو باب..." autocomplete="off" />
@@ -54,10 +51,20 @@
       </div>
     </section>
 
-    <!-- صفحة عرض أذكار القسم -->
     <section id="section-view" class="view hidden">
       <div class="section-toolbar">
         <span id="section-progress-text" class="progress-label">0 / 0 مكتمل</span>
+
+        <div id="font-controls-wrap" class="font-controls-wrap">
+          <button id="font-dec-btn" class="icon-btn small" aria-label="تصغير الخط" title="تصغير الخط">أ-</button>
+          <button id="font-inc-btn" class="icon-btn small" aria-label="تكبير الخط" title="تكبير الخط">أ+</button>
+
+          <div id="font-hint-tooltip" class="font-hint-tooltip hidden" role="status" aria-live="polite">
+            <span class="tooltip-arrow">▲</span>
+            <span>تقدر تكبّر أو تصغّر حجم الخط من هنا</span>
+          </div>
+        </div>
+
         <button id="reset-section-btn" class="reset-btn" title="إعادة ضبط العدادات">
           ↻ إعادة العداد
         </button>

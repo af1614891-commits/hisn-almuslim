@@ -1,11 +1,13 @@
 (() => {
-  const STORAGE_KEY = 'hisn_almuslim_progress_v2';
+  const STORAGE_KEY = 'hisn_almuslim_progress_v3';
   const THEME_KEY = 'hisn_almuslim_theme';
   const FONT_KEY = 'hisn_almuslim_font';
+  const FONT_HINT_SHOWN_KEY = 'hisn_almuslim_font_hint_shown_v1';
 
   let currentSectionIndex = null;
   let progressState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
   let fontSize = parseFloat(localStorage.getItem(FONT_KEY) || '1.45');
+  let hintTimer = null;
 
   const indexView = document.getElementById('index-view');
   const sectionView = document.getElementById('section-view');
@@ -30,8 +32,8 @@
   const metaThemeColor = document.getElementById('meta-theme-color');
   const fontIncBtn = document.getElementById('font-inc-btn');
   const fontDecBtn = document.getElementById('font-dec-btn');
+  const fontHintTooltip = document.getElementById('font-hint-tooltip');
 
-  // Theme setup (Default: dark mode)
   function applyTheme(mode) {
     if (mode === 'light') {
       document.body.classList.remove('dark-mode');
@@ -55,14 +57,36 @@
     applyTheme(next);
   });
 
-  // Font size setup
   function applyFontSize() {
     document.documentElement.style.setProperty('--dhikr-size', `${fontSize.toFixed(2)}rem`);
     localStorage.setItem(FONT_KEY, fontSize.toString());
   }
   applyFontSize();
 
+  function hideFontHint() {
+    if (hintTimer) {
+      clearTimeout(hintTimer);
+      hintTimer = null;
+    }
+    fontHintTooltip.classList.add('hidden');
+    fontIncBtn.classList.remove('highlight-pulse');
+    fontDecBtn.classList.remove('highlight-pulse');
+  }
+
+  function triggerOneTimeFontHint() {
+    if (localStorage.getItem(FONT_HINT_SHOWN_KEY) === '1') return;
+    localStorage.setItem(FONT_HINT_SHOWN_KEY, '1');
+    fontHintTooltip.classList.remove('hidden');
+    fontIncBtn.classList.add('highlight-pulse');
+    fontDecBtn.classList.add('highlight-pulse');
+
+    hintTimer = setTimeout(() => {
+      hideFontHint();
+    }, 5000);
+  }
+
   fontIncBtn.addEventListener('click', () => {
+    hideFontHint();
     if (fontSize < 2.2) {
       fontSize += 0.12;
       applyFontSize();
@@ -70,6 +94,7 @@
   });
 
   fontDecBtn.addEventListener('click', () => {
+    hideFontHint();
     if (fontSize > 1.1) {
       fontSize -= 0.12;
       applyFontSize();
@@ -98,7 +123,6 @@
     return section.items.every((item, idx) => getRemaining(section.id, idx, item.count) === 0);
   }
 
-  // Render Index View directly without any header bar
   function renderIndex(filterText = '') {
     const query = filterText.trim();
     const filtered = HISN_DATA.map((sec, originalIndex) => ({ sec, originalIndex }))
@@ -134,6 +158,7 @@
   }
 
   function showIndex() {
+    hideFontHint();
     currentSectionIndex = null;
     indexView.classList.remove('hidden');
     sectionView.classList.add('hidden');
@@ -240,9 +265,9 @@
 
     updateSectionProgress(section);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    triggerOneTimeFontHint();
   }
 
-  // Navigation Events
   backBtn.addEventListener('click', showIndex);
   homeFooterBtn.addEventListener('click', showIndex);
 
@@ -270,13 +295,11 @@
     renderIndex(e.target.value);
   });
 
-  // Register Service Worker
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
 
-  // Initial render
   renderIndex();
 })();
