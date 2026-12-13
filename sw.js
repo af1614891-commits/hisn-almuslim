@@ -1,7 +1,6 @@
-const CACHE_NAME = "adhkar-pwa-v1";
+const CACHE_NAME = "adhkar-pwa-v2";
 const ASSETS = [
   "./",
-  "./index.html",
   "./manifest.json",
   "./icon.svg"
 ];
