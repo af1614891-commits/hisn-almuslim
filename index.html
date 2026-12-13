@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <meta name="theme-color" content="#0f172a" id="meta-theme-color" />
-  <meta name="description" content="حصن المسلم - أذكار المسلم اليومية من الكتاب والسنة" />
+  <meta name="theme-color" content="#0b1120" id="meta-theme-color" />
+  <meta name="description" content="حصن المسلم - من أذكار الكتاب والسنة" />
   <title>حصن المسلم</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -17,11 +17,11 @@
 <body class="dark-mode">
   <header class="app-header">
     <div class="header-inner">
-      <button id="back-btn" class="icon-btn hidden" aria-label="العودة للفهرس" title="العودة للفهرس">
+      <button id="back-btn" class="icon-btn hidden" aria-label="العودة" title="العودة">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
-        <span>الفهرس</span>
+        <span>رجوع</span>
       </button>
 
       <div class="header-title-wrap">
@@ -43,17 +43,13 @@
   </header>
 
   <main class="container">
-    <!-- الصفحة الرئيسية: الفهرس -->
+    <!-- الصفحة الرئيسية: قائمة الأقسام مباشرة -->
     <section id="index-view" class="view active">
       <div class="search-box">
-        <input type="search" id="search-input" placeholder="ابحث في فهرس الأذكار..." autocomplete="off" />
+        <input type="search" id="search-input" placeholder="ابحث عن ذكر أو باب..." autocomplete="off" />
       </div>
 
       <div class="index-card">
-        <div class="index-header-bar">
-          <span class="index-badge">الفهرس</span>
-          <span id="sections-count" class="sections-count">14 قسماً</span>
-        </div>
         <ul id="sections-list" class="sections-list"></ul>
       </div>
     </section>
@@ -70,9 +66,9 @@
       <div id="dhikr-cards" class="dhikr-cards"></div>
 
       <div class="section-nav-footer">
-        <button id="prev-section-btn" class="nav-sec-btn">القسم السابق</button>
-        <button id="home-footer-btn" class="nav-sec-btn primary">الفهرس</button>
-        <button id="next-section-btn" class="nav-sec-btn">القسم التالي</button>
+        <button id="prev-section-btn" class="nav-sec-btn">السابق</button>
+        <button id="home-footer-btn" class="nav-sec-btn primary">الأبواب</button>
+        <button id="next-section-btn" class="nav-sec-btn">التالي</button>
       </div>
     </section>
   </main>

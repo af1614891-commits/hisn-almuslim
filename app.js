@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = 'hisn_almuslim_progress_v1';
+  const STORAGE_KEY = 'hisn_almuslim_progress_v2';
   const THEME_KEY = 'hisn_almuslim_theme';
   const FONT_KEY = 'hisn_almuslim_font';
 
@@ -10,7 +10,6 @@
   const indexView = document.getElementById('index-view');
   const sectionView = document.getElementById('section-view');
   const sectionsList = document.getElementById('sections-list');
-  const sectionsCount = document.getElementById('sections-count');
   const searchInput = document.getElementById('search-input');
 
   const backBtn = document.getElementById('back-btn');
@@ -99,13 +98,12 @@
     return section.items.every((item, idx) => getRemaining(section.id, idx, item.count) === 0);
   }
 
-  // Render Index View
+  // Render Index View directly without any header bar
   function renderIndex(filterText = '') {
     const query = filterText.trim();
     const filtered = HISN_DATA.map((sec, originalIndex) => ({ sec, originalIndex }))
       .filter(({ sec }) => !query || sec.title.includes(query));
 
-    sectionsCount.textContent = `${filtered.length} قسماً`;
     sectionsList.innerHTML = '';
 
     filtered.forEach(({ sec, originalIndex }) => {
@@ -124,7 +122,7 @@
           <span>${sec.title}</span>
         </span>
         <span class="section-meta">
-          ${completed ? '<span class="done-badge">✓ مكتمل</span>' : `<span>${sec.items.length} ذكر</span>`}
+          ${completed ? '<span class="done-badge">✓ مكتمل</span>' : `<span>${sec.items.length}</span>`}
           <span>‹</span>
         </span>
       `;
@@ -166,7 +164,7 @@
     progressContainer.classList.remove('hidden');
 
     headerTitle.textContent = section.title;
-    headerSubtitle.textContent = `القسم ${idx + 1} من ${HISN_DATA.length}`;
+    headerSubtitle.textContent = `${idx + 1} من ${HISN_DATA.length}`;
 
     prevSectionBtn.disabled = idx === 0;
     nextSectionBtn.disabled = idx === HISN_DATA.length - 1;
