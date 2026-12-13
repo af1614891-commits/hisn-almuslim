@@ -489,5 +489,351 @@
     });
   }
 
+
+  const NOTIF_ENABLED_KEY = 'hisn_almuslim_notif_enabled_v1';
+  const NOTIF_CITY_KEY = 'hisn_almuslim_notif_city_v1';
+  const NOTIF_TIMINGS_CACHE_KEY = 'hisn_almuslim_prayer_timings_v1';
+  const NOTIF_SENT_KEY = 'hisn_almuslim_notif_sent_v1';
+  const OFFSET_MINUTES = 30;
+
+  const CITY_COORDS = {
+    'Beni Suef': { lat: 29.0661, lon: 31.0994, label: 'بني سويف' },
+    'Cairo': { lat: 30.0444, lon: 31.2357, label: 'القاهرة' },
+    'Alexandria': { lat: 31.2001, lon: 29.9187, label: 'الإسكندرية' },
+    'Giza': { lat: 30.0131, lon: 31.2089, label: 'الجيزة' },
+    'Mansoura': { lat: 31.0409, lon: 31.3785, label: 'المنصورة' },
+    'Asyut': { lat: 27.1783, lon: 31.1859, label: 'أسيوط' },
+    'Sohag': { lat: 26.5569, lon: 31.6948, label: 'سوهاج' },
+    'Aswan': { lat: 24.0889, lon: 32.8998, label: 'أسوان' },
+    'Mecca': { lat: 21.3891, lon: 39.8579, label: 'مكة المكرمة' },
+    'Medina': { lat: 24.5247, lon: 39.5692, label: 'المدينة المنورة' },
+    'Riyadh': { lat: 24.7136, lon: 46.6753, label: 'الرياض' }
+  };
+
+  const notifToggle = document.getElementById('notif-enabled-toggle');
+  const notifStatusText = document.getElementById('notif-status-text');
+  const notifSettingsPanel = document.getElementById('notif-settings-panel');
+  const fajrReminderTimeEl = document.getElementById('fajr-reminder-time');
+  const asrReminderTimeEl = document.getElementById('asr-reminder-time');
+  const prayerCitySelect = document.getElementById('prayer-city-select');
+  const testNotifBtn = document.getElementById('test-notif-btn');
+  const refreshPrayerBtn = document.getElementById('refresh-prayer-btn');
+
+  let activeTimings = null;
+
+  function parseTimeToMinutes(hhmmStr) {
+    if (!hhmmStr || typeof hhmmStr !== 'string') return null;
+    const clean = hhmmStr.trim().split(' ')[0];
+    const parts = clean.split(':');
+    if (parts.length < 2) return null;
+    const h = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    if (Number.isNaN(h) || Number.isNaN(m)) return null;
+    return h * 60 + m;
+  }
+
+  function formatMinutesToArabicTime(totalMinutes) {
+    if (typeof totalMinutes !== 'number' || Number.isNaN(totalMinutes)) return '--:--';
+    const normalized = ((totalMinutes % 1440) + 1440) % 1440;
+    const h24 = Math.floor(normalized / 60);
+    const mins = normalized % 60;
+    const period = h24 >= 12 ? 'م' : 'ص';
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
+  }
+
+  function getFallbackMinutesForDay(dayKey) {
+    return {
+      day: dayKey,
+      fajrMinutes: 5 * 60 + 10,
+      asrMinutes: 14 * 60 + 46,
+      source: 'تقديري'
+    };
+  }
+
+  function loadCachedTimings(dayKey) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(NOTIF_TIMINGS_CACHE_KEY) || 'null');
+      if (raw && raw.day === dayKey && typeof raw.fajrMinutes === 'number' && typeof raw.asrMinutes === 'number') {
+        return raw;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function saveCachedTimings(timingsObj) {
+    localStorage.setItem(NOTIF_TIMINGS_CACHE_KEY, JSON.stringify(timingsObj));
+  }
+
+  function updateScheduleDisplay() {
+    if (!activeTimings) return;
+    const fajrTarget = activeTimings.fajrMinutes + OFFSET_MINUTES;
+    const asrTarget = activeTimings.asrMinutes + OFFSET_MINUTES;
+    fajrReminderTimeEl.textContent = formatMinutesToArabicTime(fajrTarget);
+    asrReminderTimeEl.textContent = formatMinutesToArabicTime(asrTarget);
+  }
+
+  async function fetchPrayerTimesByCoords(lat, lon, dayKey) {
+    const url = `https://api.aladhan.com/v1/timings?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&method=5`;
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Network response not ok');
+    const json = await res.json();
+    const timings = json && json.data && json.data.timings;
+    if (!timings) throw new Error('Invalid timings payload');
+
+    const fajrMin = parseTimeToMinutes(timings.Fajr);
+    const asrMin = parseTimeToMinutes(timings.Asr);
+    if (fajrMin === null || asrMin === null) throw new Error('Missing Fajr/Asr');
+
+    return {
+      day: dayKey,
+      fajrMinutes: fajrMin,
+      asrMinutes: asrMin,
+      source: 'مواقيت دقيقة'
+    };
+  }
+
+  async function refreshPrayerTimings(forceNetwork = false) {
+    const dayKey = getTodayKey();
+    const cached = loadCachedTimings(dayKey);
+    if (cached && !forceNetwork) {
+      activeTimings = cached;
+      updateScheduleDisplay();
+      return;
+    }
+
+    if (!activeTimings) {
+      activeTimings = cached || getFallbackMinutesForDay(dayKey);
+      updateScheduleDisplay();
+    }
+
+    const selectedCity = prayerCitySelect.value || 'Beni Suef';
+
+    try {
+      if (selectedCity === 'AUTO' && navigator.geolocation) {
+        const pos = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 6000 });
+        });
+        const fetched = await fetchPrayerTimesByCoords(pos.coords.latitude, pos.coords.longitude, dayKey);
+        activeTimings = fetched;
+        saveCachedTimings(fetched);
+      } else {
+        const coords = CITY_COORDS[selectedCity] || CITY_COORDS['Beni Suef'];
+        const fetched = await fetchPrayerTimesByCoords(coords.lat, coords.lon, dayKey);
+        activeTimings = fetched;
+        saveCachedTimings(fetched);
+      }
+      updateScheduleDisplay();
+    } catch (_) {
+      if (!activeTimings) {
+        activeTimings = getFallbackMinutesForDay(dayKey);
+        updateScheduleDisplay();
+      }
+    }
+  }
+
+  function loadSentLog(dayKey) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(NOTIF_SENT_KEY) || 'null');
+      if (raw && raw.day === dayKey && raw.sent) {
+        return raw.sent;
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  function markReminderSent(dayKey, kind) {
+    const sent = loadSentLog(dayKey);
+    sent[kind] = true;
+    localStorage.setItem(NOTIF_SENT_KEY, JSON.stringify({ day: dayKey, sent }));
+  }
+
+  function hasReminderBeenSent(dayKey, kind) {
+    const sent = loadSentLog(dayKey);
+    return Boolean(sent[kind]);
+  }
+
+  function openSectionById(sectionId) {
+    const idx = HISN_DATA.findIndex((s) => s.id === sectionId);
+    if (idx !== -1) {
+      openSection(idx);
+    }
+  }
+
+  async function sendAdhkaarNotification(kind, isTest = false) {
+    if (!('Notification' in window)) return false;
+    if (Notification.permission !== 'granted') return false;
+
+    const isMorning = kind === 'morning';
+    const title = isTest
+      ? (isMorning ? 'تجربة تنبيه أذكار الصباح' : 'تجربة تنبيه أذكار المساء')
+      : (isMorning ? 'حان وقت أذكار الصباح' : 'حان وقت أذكار المساء');
+
+    const body = isMorning
+      ? 'مرّ 30 دقيقة على أذان الفجر — لا تنسَ قراءة أذكار الصباح.'
+      : 'مرّ 30 دقيقة على أذان العصر — لا تنسَ قراءة أذكار المساء.';
+
+    const tag = isTest ? `hisn-test-${kind}-${Date.now()}` : `hisn-reminder-${kind}-${getTodayKey()}`;
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, {
+            body,
+            icon: './icon-192.png',
+            badge: './icon-192.png',
+            tag,
+            renotify: true,
+            dir: 'rtl',
+            lang: 'ar',
+            data: { sectionId: isMorning ? 'morning' : 'evening' }
+          });
+          return true;
+        }
+      }
+    } catch (_) {}
+
+    try {
+      const n = new Notification(title, {
+        body,
+        icon: './icon-192.png',
+        tag,
+        dir: 'rtl',
+        lang: 'ar'
+      });
+      n.onclick = () => {
+        window.focus();
+        openSectionById(isMorning ? 'morning' : 'evening');
+      };
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function syncNotificationUI(isEnabled) {
+    notifToggle.checked = isEnabled;
+    if (isEnabled) {
+      notifStatusText.textContent = 'مفعّلة (بعد الفجر والعصر بـ 30 دقيقة)';
+      notifStatusText.classList.add('active');
+      notifSettingsPanel.classList.remove('hidden');
+    } else {
+      notifStatusText.textContent = 'متوقفة';
+      notifStatusText.classList.remove('active');
+      notifSettingsPanel.classList.add('hidden');
+    }
+  }
+
+  async function handleNotificationToggleChange() {
+    const wantsEnable = notifToggle.checked;
+
+    if (!wantsEnable) {
+      localStorage.setItem(NOTIF_ENABLED_KEY, '0');
+      syncNotificationUI(false);
+      return;
+    }
+
+    if (!('Notification' in window)) {
+      notifToggle.checked = false;
+      localStorage.setItem(NOTIF_ENABLED_KEY, '0');
+      syncNotificationUI(false);
+      alert('المتصفح الحالي لا يدعم الإشعارات.');
+      return;
+    }
+
+    let permission = Notification.permission;
+    if (permission === 'default') {
+      try {
+        permission = await Notification.requestPermission();
+      } catch (_) {
+        permission = 'denied';
+      }
+    }
+
+    if (permission === 'granted') {
+      localStorage.setItem(NOTIF_ENABLED_KEY, '1');
+      syncNotificationUI(true);
+      await refreshPrayerTimings(false);
+      checkAndTriggerScheduledReminders();
+    } else {
+      notifToggle.checked = false;
+      localStorage.setItem(NOTIF_ENABLED_KEY, '0');
+      syncNotificationUI(false);
+      alert('تم رفض إذن الإشعارات. يمكنك تفعيله من إعدادات المتصفح أو التطبيق.');
+    }
+  }
+
+  function checkAndTriggerScheduledReminders() {
+    ensureCurrentDay();
+    if (localStorage.getItem(NOTIF_ENABLED_KEY) !== '1') return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!activeTimings) return;
+
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const dayKey = getTodayKey(now);
+
+    const morningTarget = activeTimings.fajrMinutes + OFFSET_MINUTES;
+    const eveningTarget = activeTimings.asrMinutes + OFFSET_MINUTES;
+
+    if (nowMinutes >= morningTarget && nowMinutes < morningTarget + 180 && !hasReminderBeenSent(dayKey, 'morning')) {
+      markReminderSent(dayKey, 'morning');
+      sendAdhkaarNotification('morning', false);
+    }
+
+    if (nowMinutes >= eveningTarget && nowMinutes < eveningTarget + 180 && !hasReminderBeenSent(dayKey, 'evening')) {
+      markReminderSent(dayKey, 'evening');
+      sendAdhkaarNotification('evening', false);
+    }
+  }
+
+  const savedCity = localStorage.getItem(NOTIF_CITY_KEY) || 'Beni Suef';
+  prayerCitySelect.value = savedCity;
+
+  prayerCitySelect.addEventListener('change', async () => {
+    localStorage.setItem(NOTIF_CITY_KEY, prayerCitySelect.value);
+    await refreshPrayerTimings(true);
+    checkAndTriggerScheduledReminders();
+  });
+
+  testNotifBtn.addEventListener('click', async () => {
+    if (Notification.permission !== 'granted') {
+      await handleNotificationToggleChange();
+      if (Notification.permission !== 'granted') return;
+    }
+    const nowHour = new Date().getHours();
+    const kind = nowHour >= 12 ? 'evening' : 'morning';
+    await sendAdhkaarNotification(kind, true);
+  });
+
+  refreshPrayerBtn.addEventListener('click', async () => {
+    await refreshPrayerTimings(true);
+    checkAndTriggerScheduledReminders();
+  });
+
+  notifToggle.addEventListener('change', handleNotificationToggleChange);
+
+  const initialNotifEnabled =
+    localStorage.getItem(NOTIF_ENABLED_KEY) === '1' &&
+    ('Notification' in window) &&
+    Notification.permission === 'granted';
+  syncNotificationUI(initialNotifEnabled);
+  refreshPrayerTimings(false).then(() => {
+    checkAndTriggerScheduledReminders();
+  });
+
+  setInterval(() => {
+    checkAndTriggerScheduledReminders();
+  }, 60000);
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      refreshPrayerTimings(false).then(() => {
+        checkAndTriggerScheduledReminders();
+      });
+    }
+  });
+
   renderIndex();
 })();

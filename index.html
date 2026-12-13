@@ -54,6 +54,58 @@
 
   <main class="container">
     <section id="index-view" class="view active">
+            <div id="notif-reminder-card" class="notif-reminder-card">
+        <div class="notif-header-row">
+          <div class="notif-title-group">
+            <span class="notif-title">تنبيهات الأذكار بعد الصلاة</span>
+            <span id="notif-status-text" class="notif-status-text">متوقفة</span>
+          </div>
+          <label class="switch-toggle" title="تشغيل أو إيقاف تنبيهات الفجر والعصر">
+            <input type="checkbox" id="notif-enabled-toggle" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div id="notif-settings-panel" class="notif-settings-panel hidden">
+          <div class="notif-schedule-info">
+            <div class="notif-time-chip">
+              <span>🌅 أذكار الصباح</span>
+              <strong id="fajr-reminder-time">بعد الفجر بـ 30 د</strong>
+            </div>
+            <div class="notif-time-chip">
+              <span>🌇 أذكار المساء</span>
+              <strong id="asr-reminder-time">بعد العصر بـ 30 د</strong>
+            </div>
+          </div>
+
+          <div class="notif-city-row">
+            <label for="prayer-city-select" class="notif-city-label">المدينة لحساب المواقيت:</label>
+            <select id="prayer-city-select" class="notif-city-select">
+              <option value="Beni Suef">بني سويف (مصر)</option>
+              <option value="Cairo">القاهرة (مصر)</option>
+              <option value="Alexandria">الإسكندرية (مصر)</option>
+              <option value="Giza">الجيزة (مصر)</option>
+              <option value="Mansoura">المنصورة (مصر)</option>
+              <option value="Asyut">أسيوط (مصر)</option>
+              <option value="Sohag">سوهاج (مصر)</option>
+              <option value="Aswan">أسوان (مصر)</option>
+              <option value="Mecca">مكة المكرمة</option>
+              <option value="Medina">المدينة المنورة</option>
+              <option value="Riyadh">الرياض</option>
+              <option value="AUTO">تحديد تلقائي حسب موقعي</option>
+            </select>
+          </div>
+
+          <div class="notif-actions-row">
+            <button type="button" id="test-notif-btn" class="notif-action-btn">تجربة إشعار</button>
+            <button type="button" id="refresh-prayer-btn" class="notif-action-btn secondary">تحديث المواقيت</button>
+          </div>
+          <p id="notif-hint-note" class="notif-hint-note">
+            يتم إرسال التنبيه بعد أذان الفجر بـ 30 دقيقة لأذكار الصباح وبعد أذان العصر بـ 30 دقيقة لأذكار المساء طالما التطبيق مفتوح أو في الخلفية القريبة.
+          </p>
+        </div>
+      </div>
+
       <div id="daily-summary-card" class="daily-summary-card">
         <div class="daily-summary-top">
           <span class="daily-summary-title">ورد اليوم</span>
